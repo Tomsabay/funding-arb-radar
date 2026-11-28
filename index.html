@@ -119,7 +119,7 @@
           <strong style="font-size:15px;">还有 <span id="lockedCount" style="color:var(--amber);">0</span> 条实时套利机会 + JSON API + CSV 导出已锁定</strong>
           <div style="color:var(--muted);font-size:12px;margin-top:2px;">免注册 · 微信扫码即刻自动下发 Pro License Key（或直接买断完整 Python+Docker 源码自部署）</div>
         </div>
-        <button class="btn btn-green" onclick="openPay('pro_week')">¥9.9 体验 7 天 Pro</button>
+        <button class="btn btn-green" onclick="openPay('pro_day')">¥4.99 立即解锁全量 (24h)</button>
       </div>
     </div>
 
@@ -295,14 +295,14 @@
         if (!currentData.is_pro && !q && (currentData.locked_teasers || []).length) {
           currentData.locked_teasers.forEach(t => {
             const daily = (cap * (t.net_apr / 100) / 365).toFixed(2);
-            rowsHtml.push(`<tr style="opacity:.62;cursor:pointer;" onclick="openPay('pro_week')" title="点击解锁查看具体币种">
+            rowsHtml.push(`<tr style="opacity:.62;cursor:pointer;" onclick="openPay('pro_day')" title="点击解锁查看具体币种">
               <td><span style="filter:blur(4px);user-select:none;">TOKEN</span> 🔒</td>
               <td class="pos">+${t.net_apr.toFixed(1)}%</td>
               <td class="pos">$${daily}/天</td>
               <td><span class="pill">${t.long_exchange}</span> <span style="color:var(--muted);">已锁定</span></td>
               <td><span class="pill">${t.short_exchange}</span> <span style="color:var(--muted);">已锁定</span></td>
               <td class="mono">${t.basis_pct > 0 ? '+' : ''}${t.basis_pct.toFixed(2)}%</td>
-              <td class="mono"><span style="color:var(--amber);">¥9.9 解锁</span></td>
+              <td class="mono"><span style="color:var(--amber);">¥4.99 解锁</span></td>
             </tr>`);
           });
         }

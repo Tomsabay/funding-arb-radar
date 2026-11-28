@@ -34,6 +34,12 @@ SCAN_INTERVAL_SEC = int(os.environ.get("ARB_SCAN_INTERVAL", "45"))
 FREE_LIMIT = 5
 
 PLANS: Dict[str, Dict[str, Any]] = {
+    "pro_day": {
+        "name": "FundingArb Radar 24小时全量套利冲刺卡",
+        "price_cents": 499,
+        "days": 1,
+        "includes_kit": False,
+    },
     "pro_week": {
         "name": "FundingArb Radar 7天Pro通行证",
         "price_cents": 990,
