@@ -68,12 +68,13 @@
         <p>Hyperliquid · Binance · Bybit · Gate · Bitget 跨所 Delta-Neutral 资金费率套利 + Polymarket 盘口雷达（每 45 秒全自动刷新）</p>
       </div>
       <div class="controls">
-        <label style="font-size:12px;color:var(--muted);">模拟本金($)
+        <button class="btn btn-outline" id="langBtn" onclick="toggleLang()">EN / 中文</button>
+        <label style="font-size:12px;color:var(--muted);"><span id="capLbl">模拟本金($)</span>
           <input id="capitalInput" type="number" value="10000" min="500" step="1000" style="width:96px;margin-left:4px;" />
         </label>
-        <input id="keyInput" type="text" placeholder="输入 Pro Key (FARB-...)" style="width:190px;" />
-        <button class="btn btn-outline" onclick="applyKey()">验证 Key</button>
-        <button class="btn btn-green" onclick="scrollToPricing()">微信扫码解锁 Pro</button>
+        <input id="keyInput" type="text" placeholder="Pro Key (FARB-...)" style="width:175px;" />
+        <button class="btn btn-outline" id="verifyBtn" onclick="applyKey()">验证 Key</button>
+        <button class="btn btn-green" id="unlockTopBtn" onclick="scrollToPricing()">微信扫码解锁 Pro</button>
       </div>
     </header>
 
@@ -379,7 +380,24 @@
       if (pollTimer) clearInterval(pollTimer);
     }
 
+    let lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
+    function applyLang() {
+      const en = lang === 'en';
+      document.querySelector('.brand p').textContent = en
+        ? 'Hyperliquid · Binance · Bybit · Gate · Bitget Delta-Neutral Perpetual Funding-Rate Arbitrage + Polymarket Live Odds (auto-refreshed every 45s)'
+        : 'Hyperliquid · Binance · Bybit · Gate · Bitget 跨所 Delta-Neutral 资金费率套利 + Polymarket 盘口雷达（每 45 秒全自动刷新）';
+      document.getElementById('capLbl').textContent = en ? 'Capital($)' : '模拟本金($)';
+      document.getElementById('verifyBtn').textContent = en ? 'Verify Key' : '验证 Key';
+      document.getElementById('unlockTopBtn').textContent = en ? 'Unlock Pro (WeChat)' : '微信扫码解锁 Pro';
+      const heads = document.querySelectorAll('.section-head h2');
+      if (heads[0]) heads[0].textContent = en ? 'Cross-Exchange Funding-Rate Arbitrage (Long Negative + Short Positive)' : '跨所资金费率套利榜（做多负费率所 + 做空正费率所，对冲币价波动）';
+      if (heads[1]) heads[1].textContent = en ? 'Polymarket Top 24h Volume Active Markets' : 'Polymarket 24h 高流动性预测市场实时盘口';
+      if (heads[2]) heads[2].textContent = en ? 'Instant Self-Serve Pro API & Source Kit (WeChat Pay Auto-Delivery)' : '自助开通（微信扫码秒发 Key / 源码包，无需人工等待）';
+    }
+    function toggleLang() { lang = lang === 'zh' ? 'en' : 'zh'; applyLang(); }
+
     document.getElementById('capitalInput').addEventListener('input', renderTables);
+    applyLang();
     loadData();
     setInterval(loadData, 45000);
   </script>
