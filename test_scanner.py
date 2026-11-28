@@ -2,11 +2,19 @@ import os
 import tempfile
 import unittest
 
+import mcp_server
 import scanner
 import server
 
 
 class TestFundingArbRadar(unittest.TestCase):
+    def test_mcp_initialize_and_tools_list(self):
+        init = mcp_server.handle_rpc({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        self.assertEqual(init["result"]["serverInfo"]["name"], "funding-arb-radar")
+        tools = mcp_server.handle_rpc({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        names = [t["name"] for t in tools["result"]["tools"]]
+        self.assertIn("scan_funding_arb", names)
+        self.assertIn("scan_polymarket_top", names)
     def test_normalize_symbol(self):
         self.assertEqual(scanner.normalize_symbol("BTCUSDT"), "BTC")
         self.assertEqual(scanner.normalize_symbol("BLUR_USDT"), "BLUR")
