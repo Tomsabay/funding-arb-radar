@@ -88,6 +88,7 @@
       <h2>跨所资金费率套利榜（做多负费率所 + 做空正费率所，对冲币价波动）</h2>
       <div class="controls">
         <input id="searchBox" type="text" placeholder="筛选币种 / 交易所..." oninput="renderTables()" style="width:170px;" />
+        <button class="btn btn-outline" onclick="copyBrief()">复制今日快报</button>
         <button class="btn btn-outline" onclick="exportCsv()">导出 CSV (Pro)</button>
         <button class="btn btn-outline" onclick="loadData()">立即刷新</button>
       </div>
@@ -229,6 +230,16 @@
       document.getElementById('pricingSection').scrollIntoView({ behavior: 'smooth' });
     }
 
+    function copyBrief() {
+      if (!currentData || !currentData.arbs) return;
+      const lines = ['📊 FundingArb 实盘跨所资金费率套利 Top 5（Hyperliquid/Binance/Bybit/Gate/Bitget）：'];
+      currentData.arbs.slice(0, 5).forEach((r, i) => {
+        lines.push(`${i+1}. ${r.symbol}: 净年化 +${r.net_apr.toFixed(1)}% ($${r.daily_usd_per_10k}/天/$10k) | 做多 ${r.long_exchange} / 做空 ${r.short_exchange} | 基差 ${r.basis_pct.toFixed(2)}%`);
+      });
+      lines.push('实时每45秒刷新：https://stylefuse.top/arb/');
+      navigator.clipboard.writeText(lines.join('\n')).then(() => alert('已复制今日实盘快报，可直接发微信/TG群！'));
+    }
+
     function exportCsv() {
       const k = localStorage.getItem('farb_key') || '';
       if (!k) { scrollToPricing(); return; }
@@ -268,7 +279,7 @@
       if (!arbs.length) {
         tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">暂无匹配套利对</td></tr>';
       } else {
-        tbody.innerHTML = arbs.map(r => {
+        const rowsHtml = arbs.map(r => {
           const daily = (cap * (r.net_apr / 100) / 365).toFixed(2);
           return `<tr>
             <td><strong>${r.symbol}</strong></td>
@@ -279,7 +290,22 @@
             <td class="mono">${r.basis_pct > 0 ? '+' : ''}${r.basis_pct.toFixed(2)}%</td>
             <td class="mono">${fmtUsd(r.ref_oi_usd)}</td>
           </tr>`;
-        }).join('');
+        });
+        if (!currentData.is_pro && !q && (currentData.locked_teasers || []).length) {
+          currentData.locked_teasers.forEach(t => {
+            const daily = (cap * (t.net_apr / 100) / 365).toFixed(2);
+            rowsHtml.push(`<tr style="opacity:.62;cursor:pointer;" onclick="openPay('pro_week')" title="点击解锁查看具体币种">
+              <td><span style="filter:blur(4px);user-select:none;">TOKEN</span> 🔒</td>
+              <td class="pos">+${t.net_apr.toFixed(1)}%</td>
+              <td class="pos">$${daily}/天</td>
+              <td><span class="pill">${t.long_exchange}</span> <span style="color:var(--muted);">已锁定</span></td>
+              <td><span class="pill">${t.short_exchange}</span> <span style="color:var(--muted);">已锁定</span></td>
+              <td class="mono">${t.basis_pct > 0 ? '+' : ''}${t.basis_pct.toFixed(2)}%</td>
+              <td class="mono"><span style="color:var(--amber);">¥9.9 解锁</span></td>
+            </tr>`);
+          });
+        }
+        tbody.innerHTML = rowsHtml.join('');
       }
 
       const locked = currentData.locked_arbs || 0;

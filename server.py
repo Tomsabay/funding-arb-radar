@@ -295,6 +295,11 @@ class Handler(BaseHTTPRequestHandler):
             k = self.headers.get("X-API-Key", "")
         return k.strip()
 
+    def do_HEAD(self) -> None:
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.end_headers()
+
     def do_OPTIONS(self) -> None:
         self.send_response(204)
         self.send_header("Access-Control-Allow-Origin", "*")
@@ -334,9 +339,20 @@ class Handler(BaseHTTPRequestHandler):
             if is_pro:
                 visible_arbs = all_arbs
                 visible_poly = all_poly
+                teasers = []
             else:
                 visible_arbs = all_arbs[:FREE_LIMIT]
                 visible_poly = all_poly[:6]
+                teasers = [
+                    {
+                        "net_apr": r["net_apr"],
+                        "daily_usd_per_10k": r["daily_usd_per_10k"],
+                        "long_exchange": r["long_exchange"],
+                        "short_exchange": r["short_exchange"],
+                        "basis_pct": r["basis_pct"],
+                    }
+                    for r in all_arbs[FREE_LIMIT : FREE_LIMIT + 6]
+                ]
             self._send_json(
                 200,
                 {
@@ -350,6 +366,7 @@ class Handler(BaseHTTPRequestHandler):
                     "total_arbs": len(all_arbs),
                     "locked_arbs": max(0, len(all_arbs) - len(visible_arbs)),
                     "arbs": visible_arbs,
+                    "locked_teasers": teasers,
                     "polymarket_total": len(all_poly),
                     "polymarket": visible_poly,
                 },
