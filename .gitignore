@@ -1,0 +1,8 @@
+*.db
+*.env
+.env
+*.zip
+*.tar.gz
+__pycache__/
+*.pyc
+remote_setup.sh

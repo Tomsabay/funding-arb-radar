@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FundingArb Radar — 6大所跨所资金费率套利 + Polymarket 实时雷达</title>
+  <meta name="description" content="实时扫描 Hyperliquid / Binance / Bybit / Gate / Bitget 跨所永续合约资金费率套利年化差与 Polymarket 预测市场高流动性盘口。" />
+  <style>
+    :root {
+      --bg: #070b14; --panel: #0f1626; --panel2: #141d31; --border: #1f2c47;
+      --text: #e6edf7; --muted: #8ea0be; --green: #10b981; --red: #ef4444;
+      --amber: #f59e0b; --blue: #38bdf8; --accent: #6366f1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", sans-serif; line-height: 1.5; }
+    .wrap { max-width: 1220px; margin: 0 auto; padding: 20px 16px 64px; }
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; border-bottom: 1px solid var(--border); padding-bottom: 16px; margin-bottom: 18px; }
+    .brand h1 { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; display: flex; align-items: center; gap: 10px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(16,185,129,.15); color: var(--green); border: 1px solid rgba(16,185,129,.35); font-weight: 600; }
+    .brand p { color: var(--muted); font-size: 13px; margin-top: 4px; }
+    .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    input, select { background: var(--panel); color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 8px 11px; font-size: 13px; outline: none; }
+    input:focus { border-color: var(--blue); }
+    .btn { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; transition: opacity .15s; }
+    .btn:hover { opacity: .9; }
+    .btn-green { background: var(--green); color: #04130d; }
+    .btn-outline { background: transparent; border: 1px solid var(--border); color: var(--text); }
+    .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 18px; }
+    .stat { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 14px 16px; }
+    .stat .k { color: var(--muted); font-size: 12px; }
+    .stat .v { font-size: 22px; font-weight: 800; margin-top: 4px; }
+    .v.green { color: var(--green); }
+    .v.blue { color: var(--blue); }
+    .v.amber { color: var(--amber); }
+    .section-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; margin: 22px 0 10px; }
+    .section-head h2 { font-size: 16px; font-weight: 700; }
+    .card { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 12px; text-align: left; border-bottom: 1px solid rgba(31,44,71,.65); white-space: nowrap; }
+    th { color: var(--muted); font-weight: 600; font-size: 12px; background: rgba(20,29,49,.8); }
+    tr:hover td { background: rgba(56,189,248,.05); }
+    .pos { color: var(--green); font-weight: 700; }
+    .neg { color: var(--red); font-weight: 600; }
+    .pill { display: inline-block; font-size: 11px; padding: 2px 7px; border-radius: 6px; background: var(--panel2); border: 1px solid var(--border); margin-right: 4px; }
+    .paywall { padding: 18px 20px; background: linear-gradient(135deg, rgba(99,102,241,.16), rgba(16,185,129,.12)); border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 14px; }
+    .pricing { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 22px; }
+    .plan { background: var(--panel); border: 1px solid var(--border); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; }
+    .plan.featured { border-color: var(--green); box-shadow: 0 0 0 1px rgba(16,185,129,.3); }
+    .plan h3 { font-size: 16px; margin-bottom: 6px; }
+    .plan .price { font-size: 28px; font-weight: 800; color: var(--green); margin: 8px 0; }
+    .plan ul { list-style: none; color: var(--muted); font-size: 13px; margin: 10px 0 16px; }
+    .plan li { margin-bottom: 6px; }
+    .plan li::before { content: "✓ "; color: var(--green); font-weight: 700; }
+    .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,.72); display: none; align-items: center; justify-content: center; z-index: 99; padding: 16px; }
+    .modal { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; max-width: 400px; width: 100%; padding: 22px; text-align: center; }
+    .modal img { width: 220px; height: 220px; background: #fff; padding: 10px; border-radius: 12px; margin: 14px auto; display: block; }
+    .mono { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; }
+    .foot { margin-top: 30px; color: var(--muted); font-size: 12px; text-align: center; }
+    a { color: var(--blue); text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <h1>FundingArb Radar <span class="badge" id="liveBadge">LIVE 实盘扫描</span></h1>
+        <p>Hyperliquid · Binance · Bybit · Gate · Bitget 跨所 Delta-Neutral 资金费率套利 + Polymarket 盘口雷达（每 45 秒全自动刷新）</p>
+      </div>
+      <div class="controls">
+        <label style="font-size:12px;color:var(--muted);">模拟本金($)
+          <input id="capitalInput" type="number" value="10000" min="500" step="1000" style="width:96px;margin-left:4px;" />
+        </label>
+        <input id="keyInput" type="text" placeholder="输入 Pro Key (FARB-...)" style="width:190px;" />
+        <button class="btn btn-outline" onclick="applyKey()">验证 Key</button>
+        <button class="btn btn-green" onclick="scrollToPricing()">微信扫码解锁 Pro</button>
+      </div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="k">当前最高净年化 (Delta-Neutral)</div><div class="v green" id="statTopApr">--%</div></div>
+      <div class="stat"><div class="k">套利机会总数 (≥15% APR)</div><div class="v blue" id="statTotalArbs">--</div></div>
+      <div class="stat"><div class="k">实时监控永续合约报价</div><div class="v" id="statTotalQuotes">--</div></div>
+      <div class="stat"><div class="k">上次实盘抓取</div><div class="v amber" id="statUpdated">--</div></div>
+    </div>
+
+    <div class="section-head">
+      <h2>跨所资金费率套利榜（做多负费率所 + 做空正费率所，对冲币价波动）</h2>
+      <div class="controls">
+        <input id="searchBox" type="text" placeholder="筛选币种 / 交易所..." oninput="renderTables()" style="width:170px;" />
+        <button class="btn btn-outline" onclick="exportCsv()">导出 CSV (Pro)</button>
+        <button class="btn btn-outline" onclick="loadData()">立即刷新</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>币种</th>
+              <th>净套利年化 (Net APR)</th>
+              <th id="dailyColHead">日收益 ($10k)</th>
+              <th>做多方 (Long 吃费率)</th>
+              <th>做空方 (Short 吃费率)</th>
+              <th>跨所价差 Basis</th>
+              <th>参考持仓量 OI</th>
+            </tr>
+          </thead>
+          <tbody id="arbBody">
+            <tr><td colspan="7" style="text-align:center;color:var(--muted);padding:26px;">正在抓取 5 大永续合约所实时资金费率...</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="paywall" id="paywallBar" style="display:none;">
+        <div>
+          <strong style="font-size:15px;">还有 <span id="lockedCount" style="color:var(--amber);">0</span> 条实时套利机会 + JSON API + CSV 导出已锁定</strong>
+          <div style="color:var(--muted);font-size:12px;margin-top:2px;">免注册 · 微信扫码即刻自动下发 Pro License Key（或直接买断完整 Python+Docker 源码自部署）</div>
+        </div>
+        <button class="btn btn-green" onclick="openPay('pro_week')">¥9.9 体验 7 天 Pro</button>
+      </div>
+    </div>
+
+    <div class="section-head" style="margin-top:28px;">
+      <h2>Polymarket 24h 高流动性预测市场实时盘口</h2>
+      <span style="font-size:12px;color:var(--muted);" id="polyNote">数据直连 Polymarket Gamma API</span>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>市场事件</th>
+              <th>Yes / No 实时概率</th>
+              <th>盘口和 (Sum)</th>
+              <th>24h 成交量</th>
+              <th>池子流动性</th>
+              <th>截止日</th>
+            </tr>
+          </thead>
+          <tbody id="polyBody">
+            <tr><td colspan="6" style="text-align:center;color:var(--muted);padding:22px;">加载中...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="section-head" id="pricingSection" style="margin-top:32px;">
+      <h2>自助开通（微信扫码秒发 Key / 源码包，无需人工等待）</h2>
+    </div>
+    <div class="pricing">
+      <div class="plan">
+        <div>
+          <h3>7天 Pro 实战体验卡</h3>
+          <div class="price">¥9.9 <span style="font-size:13px;color:var(--muted);font-weight:400;">/ 7天</span></div>
+          <ul>
+            <li>解锁全量 150+ 跨所资金费率套利对</li>
+            <li>解锁全量 Polymarket Top 30 实时盘口</li>
+            <li>附带实时 JSON API Key + 一键导出 CSV</li>
+            <li>微信扫码 3 秒自动激活，无需注册账号</li>
+          </ul>
+        </div>
+        <button class="btn btn-outline" onclick="openPay('pro_week')">微信支付 ¥9.9 立即解锁</button>
+      </div>
+      <div class="plan featured">
+        <div>
+          <h3>30天 Pro 实时雷达 + API</h3>
+          <div class="price">¥29.9 <span style="font-size:13px;color:var(--muted);font-weight:400;">/ 30天</span></div>
+          <ul>
+            <li>30天无限制访问全量跨所套利与价差 Basis</li>
+            <li>支持程序化轮询 `/arb/api/scan?key=...`</li>
+            <li>适合高频监控 Hyperliquid/Bybit/Binance/Gate/Bitget</li>
+            <li>付款成功自动生成永久有效期内专属 Key</li>
+          </ul>
+        </div>
+        <button class="btn btn-green" onclick="openPay('pro_month')">微信支付 ¥29.9 开通月卡</button>
+      </div>
+      <div class="plan">
+        <div>
+          <h3>完整源码 + 自部署包买断</h3>
+          <div class="price">¥99 <span style="font-size:13px;color:var(--muted);font-weight:400;">/ 一次性买断</span></div>
+          <ul>
+            <li>纯 Python 零依赖 6大所套利 + Polymarket 扫描源码</li>
+            <li>含 Telegram 异动报警机器人 + Apify Actor 商业模板</li>
+            <li>付款成功页面直接弹出 ZIP 源码下载链接</li>
+            <li>额外赠送 30 天在线 Pro API Key</li>
+          </ul>
+        </div>
+        <button class="btn" onclick="openPay('source_kit')">微信支付 ¥99 下载完整源码</button>
+      </div>
+    </div>
+
+    <div class="foot">
+      声明：本工具仅提供公开交易所行情与预测市场聚合监控，不构成投资建议，不托管任何资金，请自行控制杠杆、滑点与爆仓风险。
+    </div>
+  </div>
+
+  <div class="modal-bg" id="payModal">
+    <div class="modal">
+      <h3 id="modalTitle">微信扫码支付</h3>
+      <p id="modalSub" style="color:var(--muted);font-size:13px;margin-top:4px;"></p>
+      <div id="modalQrWrap"></div>
+      <div id="modalStatus" style="font-size:13px;color:var(--amber);margin:8px 0;">等待扫码支付...</div>
+      <div id="modalResult" style="display:none;background:var(--panel2);padding:12px;border-radius:10px;margin:10px 0;text-align:left;"></div>
+      <button class="btn btn-outline" style="margin-top:8px;width:100%;" onclick="closeModal()">关闭</button>
+    </div>
+  </div>
+
+  <script>
+    let currentData = null;
+    let pollTimer = null;
+    const savedKey = localStorage.getItem('farb_key') || '';
+    if (savedKey) document.getElementById('keyInput').value = savedKey;
+
+    function fmtUsd(v) {
+      if (!v || v <= 0) return '--';
+      if (v >= 1e6) return '$' + (v / 1e6).toFixed(2) + 'M';
+      if (v >= 1e3) return '$' + (v / 1e3).toFixed(1) + 'K';
+      return '$' + v.toFixed(0);
+    }
+
+    function applyKey() {
+      const k = document.getElementById('keyInput').value.trim();
+      localStorage.setItem('farb_key', k);
+      loadData();
+    }
+
+    function scrollToPricing() {
+      document.getElementById('pricingSection').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function exportCsv() {
+      const k = localStorage.getItem('farb_key') || '';
+      if (!k) { scrollToPricing(); return; }
+      window.location.href = '/arb/api/export.csv?key=' + encodeURIComponent(k);
+    }
+
+    async function loadData() {
+      const k = localStorage.getItem('farb_key') || '';
+      const url = '/arb/api/scan' + (k ? ('?key=' + encodeURIComponent(k)) : '');
+      try {
+        const resp = await fetch(url);
+        currentData = await resp.json();
+        renderTables();
+      } catch (e) {
+        console.error(e);
+      }
+    }
+
+    function renderTables() {
+      if (!currentData) return;
+      const cap = Math.max(100, Number(document.getElementById('capitalInput').value) || 10000);
+      const q = (document.getElementById('searchBox').value || '').trim().toUpperCase();
+      document.getElementById('dailyColHead').textContent = `预估日收益 ($${(cap/1000).toFixed(cap%1000?1:0)}k)`;
+
+      const arbs = (currentData.arbs || []).filter(r =>
+        !q || r.symbol.includes(q) || r.long_exchange.toUpperCase().includes(q) || r.short_exchange.toUpperCase().includes(q)
+      );
+      document.getElementById('statTopApr').textContent = arbs.length ? ('+' + arbs[0].net_apr.toFixed(1) + '%') : '--';
+      document.getElementById('statTotalArbs').textContent = currentData.total_arbs || 0;
+      document.getElementById('statTotalQuotes').textContent = currentData.total_quotes || 0;
+      document.getElementById('statUpdated').textContent = currentData.updated_at
+        ? new Date(currentData.updated_at * 1000).toLocaleTimeString()
+        : '--';
+      document.getElementById('liveBadge').textContent = currentData.is_pro ? 'PRO 已解锁' : 'LIVE 免费预览';
+
+      const tbody = document.getElementById('arbBody');
+      if (!arbs.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:var(--muted);padding:20px;">暂无匹配套利对</td></tr>';
+      } else {
+        tbody.innerHTML = arbs.map(r => {
+          const daily = (cap * (r.net_apr / 100) / 365).toFixed(2);
+          return `<tr>
+            <td><strong>${r.symbol}</strong></td>
+            <td class="pos">+${r.net_apr.toFixed(1)}%</td>
+            <td class="pos">$${daily}/天</td>
+            <td><span class="pill">${r.long_exchange}</span> <span class="${r.long_apr < 0 ? 'pos' : 'neg'}">${r.long_apr > 0 ? '+' : ''}${r.long_apr.toFixed(1)}%</span> <span style="color:var(--muted);font-size:11px;">(${r.long_interval_h}h)</span></td>
+            <td><span class="pill">${r.short_exchange}</span> <span class="${r.short_apr > 0 ? 'pos' : 'neg'}">${r.short_apr > 0 ? '+' : ''}${r.short_apr.toFixed(1)}%</span> <span style="color:var(--muted);font-size:11px;">(${r.short_interval_h}h)</span></td>
+            <td class="mono">${r.basis_pct > 0 ? '+' : ''}${r.basis_pct.toFixed(2)}%</td>
+            <td class="mono">${fmtUsd(r.ref_oi_usd)}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      const locked = currentData.locked_arbs || 0;
+      document.getElementById('paywallBar').style.display = (!currentData.is_pro && locked > 0) ? 'flex' : 'none';
+      document.getElementById('lockedCount').textContent = locked;
+
+      const poly = currentData.polymarket || [];
+      document.getElementById('polyBody').innerHTML = poly.map(m => `<tr>
+        <td style="white-space:normal;max-width:440px;"><a href="${m.url}" target="_blank" rel="noopener">${m.question}</a></td>
+        <td class="mono">Y ${(m.prices[0]*100).toFixed(1)}% / N ${(m.prices[1]*100).toFixed(1)}%</td>
+        <td class="mono">${m.price_sum.toFixed(4)}</td>
+        <td class="mono">${fmtUsd(m.volume24hr)}</td>
+        <td class="mono">${fmtUsd(m.liquidity)}</td>
+        <td class="mono">${m.end_date || '--'}</td>
+      </tr>`).join('') || '<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:18px;">暂无数据</td></tr>';
+    }
+
+    async function openPay(plan) {
+      const modal = document.getElementById('payModal');
+      modal.style.display = 'flex';
+      document.getElementById('modalTitle').textContent = '正在生成微信支付二维码...';
+      document.getElementById('modalSub').textContent = '';
+      document.getElementById('modalQrWrap').innerHTML = '';
+      document.getElementById('modalStatus').textContent = '请求支付网关中...';
+      document.getElementById('modalResult').style.display = 'none';
+      if (pollTimer) clearInterval(pollTimer);
+
+      try {
+        const resp = await fetch('/arb/api/order', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ plan }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          document.getElementById('modalTitle').textContent = '支付暂不可用';
+          document.getElementById('modalStatus').textContent = data.error || '创建订单失败';
+          return;
+        }
+        document.getElementById('modalTitle').textContent = data.title;
+        document.getElementById('modalSub').textContent = `实付 ¥${data.amount} · 单号 ${data.trade_no}`;
+        document.getElementById('modalQrWrap').innerHTML = data.qr_code
+          ? `<img src="${data.qr_code}" alt="WeChat Pay QR" />`
+          : `<p style="margin:14px 0;"><a class="btn btn-green" href="${data.pay_url}" target="_blank">点击前往微信支付</a></p>`;
+        document.getElementById('modalStatus').textContent = '请使用微信扫码，支付后页面将自动下发 Key';
+
+        pollTimer = setInterval(async () => {
+          const r = await fetch('/arb/api/order/' + encodeURIComponent(data.trade_no));
+          const st = await r.json();
+          if (st.status === 'paid') {
+            clearInterval(pollTimer);
+            localStorage.setItem('farb_key', st.license_key);
+            document.getElementById('keyInput').value = st.license_key;
+            document.getElementById('modalStatus').textContent = '支付成功！已自动为您解锁 Pro！';
+            document.getElementById('modalStatus').style.color = 'var(--green)';
+            const box = document.getElementById('modalResult');
+            box.style.display = 'block';
+            box.innerHTML = `<div style="font-size:12px;color:var(--muted);">您的专属 Pro Key（请妥善保存）：</div>
+              <div class="mono" style="font-size:15px;color:var(--green);margin:6px 0;word-break:break-all;">${st.license_key}</div>` +
+              (st.download_url ? `<a class="btn btn-green" style="display:inline-block;margin-top:8px;" href="${st.download_url}">下载完整源码包 ZIP</a>` : '');
+            loadData();
+          }
+        }, 2500);
+      } catch (e) {
+        document.getElementById('modalStatus').textContent = '网络错误: ' + e;
+      }
+    }
+
+    function closeModal() {
+      document.getElementById('payModal').style.display = 'none';
+      if (pollTimer) clearInterval(pollTimer);
+    }
+
+    document.getElementById('capitalInput').addEventListener('input', renderTables);
+    loadData();
+    setInterval(loadData, 45000);
+  </script>
+</body>
+</html>

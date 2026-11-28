@@ -1,0 +1,24 @@
+{
+  "title": "FundingArb & Polymarket Scanner Input",
+  "type": "object",
+  "schemaVersion": 1,
+  "properties": {
+    "minApr": {
+      "title": "Minimum Net APR (%)",
+      "type": "number",
+      "description": "Only return delta-neutral spreads with net annualized APR above this threshold.",
+      "default": 20
+    },
+    "maxResults": {
+      "title": "Maximum Arbitrage Opportunities",
+      "type": "integer",
+      "description": "Maximum number of ranked cross-exchange opportunities to return.",
+      "default": 50
+    },
+    "includePolymarket": {
+      "title": "Include Polymarket Top Volume Markets",
+      "type": "boolean",
+      "default": true
+    }
+  }
+}
