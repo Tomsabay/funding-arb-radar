@@ -335,6 +335,39 @@ class Handler(BaseHTTPRequestHandler):
             self._send_json(200, {"ok": True, "updated_at": upd, "total_arbs": cnt, "pay_ready": bool(XUNHU_APP_ID)})
             return
 
+        if path == "/api/v1/spreads":
+            # Machine-Pay / HTTP 402 Payment Required agent-friendly metered endpoint
+            lic = verify_license(self._extract_key(qs))
+            if not lic:
+                body = json.dumps(
+                    {
+                        "error": "payment_required",
+                        "message": "Provide X-API-Key (FARB-...) or create a WeChat/Alipay Machine-Pay order via POST /arb/api/order",
+                        "pricing": {
+                            "pro_day_cny": 4.99,
+                            "pro_week_cny": 9.90,
+                            "pro_month_cny": 29.90,
+                            "checkout_endpoint": f"{PUBLIC_BASE_URL}/api/order",
+                            "web_url": f"{PUBLIC_BASE_URL}/",
+                        },
+                        "protocol": "HTTP-402-MachinePay-Ready",
+                    },
+                    ensure_ascii=False,
+                ).encode("utf-8")
+                self.send_response(402)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("WWW-Authenticate", 'Bearer realm="FundingArb-API", error="payment_required"')
+                self.send_header("X-Payment-Required", "CNY 4.99 / 24h; POST /arb/api/order")
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+                return
+            with _cache_lock:
+                snap = dict(_latest_snapshot)
+            self._send_json(200, {"ok": True, "plan": lic["plan"], "updated_at": snap.get("updated_at", 0), "total_arbs": snap.get("total_arbs", 0), "arbs": snap.get("arbs", []), "polymarket": snap.get("polymarket", [])})
+            return
+
         if path == "/api/scan":
             lic = verify_license(self._extract_key(qs))
             is_pro = lic is not None
